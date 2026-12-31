@@ -1,206 +1,282 @@
 # MontageAI Studio
 
-Logiciel de montage vidéo professionnel en **Python + Tkinter/TkWebView + HTML/CSS/JS**, avec rendu **FFmpeg**
-et pilotage complet par l'IA (Claude) via le **Model Context Protocol (MCP)**.
+**Logiciel de montage vidéo pour Windows, piloté par l'IA.** Déposez une vidéo brute : l'IA coupe les temps morts,
+sous-titre, recadre pour TikTok ou YouTube, ajoute zooms, musique et motion design, puis exporte une vidéo prête à publier.
+Vous pouvez aussi tout monter vous-même dans une timeline multipiste classique, ou laisser Claude piloter le logiciel en direct.
 
-## Installation en une commande (Windows 10/11)
+Python · Tkinter + WebView2 · HTML/CSS/JS · FFmpeg · Model Context Protocol (MCP)
 
-Dans PowerShell :
+---
+
+## Sommaire
+
+- [Installation](#installation)
+- [Premiers pas](#premiers-pas)
+- [Fonctionnalités](#fonctionnalités)
+- [Voix off](#voix-off)
+- [IA locale (Ollama, llama.cpp)](#ia-locale-ollama-llamacpp)
+- [Piloter le logiciel avec Claude (MCP)](#piloter-le-logiciel-avec-claude-mcp)
+- [Dépannage](#dépannage)
+- [Architecture](#architecture)
+- [Étendre le logiciel](#étendre-le-logiciel)
+- [Limites connues](#limites-connues)
+
+---
+
+## Installation
+
+### En une commande (recommandé)
+
+Ouvrez **PowerShell** et collez :
 
 ```powershell
 irm https://raw.githubusercontent.com/herobrinepft-dev/montageAI/main/install.ps1 | iex
 ```
 
-Le script installe Git, Python, FFmpeg et les dépendances, configure les voix off, crée un raccourci bureau,
-connecte Claude Code (MCP) s'il est installé, puis lance le logiciel. Rejouable sans risque.
-Pour Claude Code, le fichier `prompt.txt` décrit toute la procédure.
+Le script, sans aucune intervention :
 
-**Voix off** : les 10 profils de voix (échantillons) sont dans `voix/`. Le moteur Voicebox (`voicebox-server.exe`,
-513 Mo) n'est pas dans Git : il est utilisé automatiquement si Motion Studio est installé, sinon placez-le dans
-`voix/moteur/`. Sans moteur, les voix Windows hors ligne prennent le relais.
+1. télécharge le logiciel dans `%USERPROFILE%\montageAI` (installe Git si besoin) ;
+2. installe Python 3.12 et FFmpeg via `winget` s'ils manquent ;
+3. installe les dépendances Python ;
+4. configure les voix off ;
+5. crée un raccourci **MontageAI Studio** sur le bureau ;
+6. enregistre le serveur MCP dans Claude Code, s'il est installé ;
+7. vérifie que le logiciel se charge, puis le lance.
 
-## Installation manuelle
+Il peut être relancé sans risque (il met aussi le logiciel à jour). Options : `-NoLaunch` (installer sans lancer),
+`-Dir <dossier>` (autre emplacement).
+
+> Pour confier l'installation à **Claude Code**, donnez-lui le fichier [`prompt.txt`](prompt.txt).
+
+### Manuellement
 
 ```powershell
-winget install Gyan.FFmpeg          # FFmpeg + ffprobe
-pip install -r requirements.txt
+git clone https://github.com/herobrinepft-dev/montageAI.git
+cd montageAI
+winget install Gyan.FFmpeg
+python -m pip install -r requirements.txt
+python main.py
 ```
 
-## Lancement
+### Configuration requise
+
+| | Obligatoire | Facultatif |
+|---|---|---|
+| Système | Windows 10/11 64 bits | — |
+| Logiciels | Python 3.11+, FFmpeg, Microsoft Edge / WebView2 (inclus dans Windows) | Ollama ou serveur llama.cpp (IA locale), Blender (3D), Claude Desktop / Claude Code |
+| Matériel | 8 Go de RAM | GPU NVIDIA (transcription plus rapide, avec les bibliothèques CUDA) |
+| Réseau | Au premier usage : téléchargement du modèle de transcription Whisper | — |
+
+---
+
+## Premiers pas
+
+| Je veux… | Comment |
+|---|---|
+| Monter une vidéo automatiquement | Bouton **Montage auto** (ou déposez une vidéo sur un projet vide) → choisissez la plateforme → **Lancer** |
+| Monter à la main | Importez vos médias (Ctrl+I), glissez-les sur la timeline, puis **Exporter** (Ctrl+E) |
+| Demander quelque chose à l'IA | **Assistant** (Ctrl+J) : « Ajoute des sous-titres et une musique calme » |
+| Trouver une commande | Palette de commandes (**Ctrl+Maj+P**) |
+| Créer une animation pro | Panneau **Motion design** → décrivez votre message → **Générer la vidéo** |
+
+Lancement en ligne de commande :
 
 | Commande | Effet |
 |---|---|
-| `python main.py` | Interface complète (fenêtre sans bordure Windows, barre de titre personnalisée) |
+| `python main.py` | Interface complète |
 | `python main.py projet.mvproj` | Ouvre un projet |
+| `python main.py --headless` | Moteur seul, sans interface (pilotage par Claude) |
 | `python main.py --browser` | Interface dans le navigateur (développement) |
-| `python main.py --headless` | Moteur seul, piloté par Claude via MCP |
 
-## Connecter Claude (MCP)
-
-**Claude Code :**
-```powershell
-claude mcp add montageai -- python "C:/Users/<vous>/Documents/montage video ai/mcp_server.py"
-```
-
-**Claude Desktop** (`%APPDATA%\Claude\claude_desktop_config.json`) :
-```json
-{ "mcpServers": { "montageai": { "command": "python",
-  "args": ["C:/Users/<vous>/Documents/montage video ai/mcp_server.py"] } } }
-```
-
-Le serveur MCP se connecte à l'application ouverte (ou la démarre). Chaque action de Claude apparaît
-en direct dans l'interface et reste annulable (Ctrl+Z). Variable `MONTAGEAI_HEADLESS=1` : démarrage sans interface.
-
-Exemples : *« Importe D:/Vacances et fais un montage dynamique de 45 s en 9:16 avec la musique »*,
-*« Ajoute des sous-titres style TikTok »*, *« Génère un cube 3D violet qui tourne et place-le à 10 s »*,
-*« Montre-moi l'image à 12 s »*, *« Exporte en 4K H.265 »*.
-
-### Outils MCP (63)
-- **Projet** : `get_project`, `new_project`, `open_project`, `save_project`, `set_project_settings`, `undo`, `redo`, `get_user_selection`
-- **Médias & analyse** : `import_media`, `list_media`, `view_media` (planche contact en image), `analyze_media`, `get_analysis`, `find_best_moments`, `transcribe`, `detect_beats`
-- **Timeline** : `add_clip`, `add_text`, `add_color`, `update_clip`, `move_clip`, `trim_clip`, `split_clip`, `delete_clips`, `duplicate_clip`, `close_gaps`, `clear_timeline`, `add_track`, `update_track`, `detach_audio`, `add_marker`
-- **Effets & animation** : `add_effect`, `remove_effect`, `apply_look`, `set_transition`, `set_keyframe`, `remove_keyframes`, `ken_burns`
-- **Montage IA** : `auto_edit`, `auto_subtitles`, `add_music` (atténuation sous la parole), `remove_silences`, `split_at_scenes`, `cut_to_beats`
-- **3D & VFX** : `generate_3d_scene`, `generate_particles`, `generate_background`, `generate_title3d`
-- **Rendu** : `preview_frame` (image exacte de la composition), `export_video`, `job_status`
-- **Voix off** : `list_voices`, `generate_voiceover`, `voiceover_script`, `use_voice_file`
-- **Blender** : `blender_status`, `blender_render_scene`, `blender_run_script`, `blender_open`
-- **IA locale** : `local_ai` (délègue une tâche à Ollama / llama.cpp)
-- **Extensibilité** : `list_operations`, `run_operation` (opérations des plugins)
+---
 
 ## Fonctionnalités
 
-- Timeline multipiste (vidéo, audio, texte) : déplacement, rognage, rasoir, magnétisme, sélection rectangle, ripple, marqueurs, zone entrée/sortie, glisser-déposer (médias, effets, transitions, textes, fichiers).
-- Aperçu temps réel sur canvas (effets, keyframes, transitions, textes animés) + **aperçu exact FFmpeg**.
-- Import vidéo/image/audio, vignettes, pellicule, formes d'onde, **proxys** automatiques (4K, ProRes, MKV…), moniteur source avec points d'entrée/sortie.
-- 11 transitions, 18 effets, 8 looks d'étalonnage, incrustation fond vert, keyframes (position, échelle, rotation, opacité, volume) avec courbes, Ken Burns.
-- Textes : 6 préréglages, 6 animations, contour, ombre, lueur, fond ; sous-titres automatiques (Whisper) et export `.srt`.
-- IA : analyse (plans, mouvement, netteté, visages, silences, volume, BPM), meilleurs moments, montage automatique (5 styles), coupes sur le rythme, suppression des silences, ducking musical.
-- Génération : scènes 3D (11 formes + modèles .obj/.glb/.stl), titres 3D extrudés, 9 types de particules, 6 fonds animés — en WebM transparent.
-- Export : préréglages YouTube 1080p/4K, HEVC, vertical, carré, ProRes, WebM, GIF, MP3, WAV ; réglages résolution, FPS, codec (x264, x265, NVENC, ProRes, VP9), qualité, vitesse, débit audio.
-- 6 thèmes + couleur d'accent, animations, panneaux redimensionnables, sauvegarde automatique, annuler/rétablir (150 niveaux).
+### Montage automatique (Autopilot)
 
-## Expérience
+Une vidéo, une plateforme, un clic. L'IA enchaîne **15 étapes réelles**, affichées en direct avec leur progression :
 
-- **Page d'accueil** au lancement : création d'une vidéo par simple description (l'IA s'en charge), modèles de projet
-  (YouTube, Short 9:16, carré, cinéma 21:9, 4K, podcast), projets récents avec miniature, état des moteurs.
-  Réaffichable via le logo ou Fichier › Page d'accueil ; désactivable.
-- **Assistant IA** (Ctrl+J, bouton « Assistant ») : fenêtre de discussion flottante, déplaçable et redimensionnable.
-  Suivi en direct : réflexion, chaque action (en cours / réussie / échouée, durée) et les générations qu'elle lance
-  (progression). Mode Exécuter ou Proposer (plan à valider), bouton Stop. Onglet **Activité** : toutes les tâches
-  (rendus, voix off, Blender, analyses…) avec progression, résultats, annulation, et journal (IA, MCP).
-- **Palette de commandes** (Ctrl+Maj+P) : recherche floue dans toutes les actions, effets, looks, transitions, médias ;
-  « ? question » envoie la demande à l'assistant.
-- **Recadrage intelligent** 9:16 / 1:1 / 4:5 : suit le sujet (visages si disponibles, sinon mouvement et détails).
-- **Voix claire** par clip (réduction de bruit, compression, présence, basses) et **normalisation -14 LUFS** à l'export.
-- **Marqueurs de tempo** sur une musique (clic droit sur le média).
+| Étape | Ce qui est fait |
+|---|---|
+| Comprendre | Analyse des plans, du mouvement, du volume et des silences ; transcription mot par mot ; l'IA locale choisit les phrases à garder, les moments forts, un titre et une accroche |
+| Couper | Silences, hésitations (« euh », « hum ») et passages faibles supprimés, durée limitée selon la plateforme |
+| Adapter | Recadrage 9:16 / 4:5 / 1:1 qui suit le sujet, ou fond flouté pour une vidéo verticale publiée en 16:9 |
+| Dynamiser | Zooms sur les coupes et les moments forts, étalonnage, transitions, accroche animée et outro avec appel à l'action |
+| Habiller | Sous-titres synchronisés au mot, réduction de bruit et voix claire, **musique composée sur place** et baissée pendant la parole |
+| Livrer | Projet enregistré, aperçu rendu, export haute qualité normalisé à -14 LUFS |
 
-## Montage automatique (Autopilot)
+Plateformes : YouTube, YouTube Shorts, TikTok, Instagram Reels, Instagram 4:5, carré. Sans IA locale disponible,
+la sélection des phrases se fait par un algorithme de secours.
 
-Bouton **Montage auto** (barre de titre), page d'accueil, menu IA, ou simplement **déposer une vidéo** sur un projet vide.
-Choisissez la plateforme (YouTube, Shorts, TikTok, Reels, Instagram 4:5, Carré) et lancez : l'IA réalise tout, en 15 étapes
-visibles en direct, puis affiche un **aperçu réellement rendu** et propose l'**export haute qualité**.
+### Montage manuel
 
-1. Analyse (plans, mouvement, netteté, volume, silences) · 2. Transcription Whisper au mot (hésitations détectées)
-3. Compréhension par l'IA locale (phrases à garder, moments forts, titre, accroche, ambiance) — repli algorithmique si aucune IA
-4. Découpe des silences, hésitations et passages faibles, respect de la durée de la plateforme
-5. Assemblage · 6. Format : recadrage 9:16 / 4:5 / 1:1 qui suit le sujet, ou fond flouté pour une source verticale en 16:9
-7. Zooms dynamiques (punch-in sur les coupes, zooms sur les moments forts, Ken Burns sans parole)
-8. Étalonnage selon la plateforme, correction d'exposition, transitions aux changements de partie
-9. Motion design : accroche animée et outro avec appel à l'action · 10. Sous-titres synchronisés (style plateforme)
-11. Nettoyage audio (réduction de bruit, voix claire) · 12. **Musique composée** (générateur intégré : énergique, corporate,
-chill, cinématique, ambiant), atténuée sous la parole · 13. Finitions · 14. Projet enregistré · 15. Aperçu.
-Export final normalisé à -14 LUFS. Outil MCP : `autopilot` ; action `autopilot` de l'assistant IA.
+- **Timeline multipiste** (vidéo, audio, texte) : déplacement, rognage, rasoir, magnétisme, ripple, marqueurs, zone d'entrée/sortie, glisser-déposer.
+- **Aperçu temps réel**, plus un aperçu exact rendu par FFmpeg.
+- **Médias** : vignettes, formes d'onde, proxys automatiques pour la 4K et les formats lourds, moniteur source.
+- **Effets** : 11 transitions, 18 effets, 8 looks d'étalonnage, incrustation fond vert, keyframes avec courbes, Ken Burns.
+- **Textes** : 6 préréglages, 6 animations, sous-titres automatiques (Whisper), export `.srt`.
+- **Audio** : voix claire par clip, musique de fond avec atténuation automatique sous la parole, marqueurs sur les temps de la musique.
+- **Export** : YouTube 1080p/4K, HEVC, vertical, carré, ProRes, WebM, GIF, MP3, WAV ; codec, résolution, images/s, qualité et volume réglables.
+- **Confort** : page d'accueil avec projets récents, 6 thèmes, annuler/rétablir sur 150 niveaux, sauvegarde automatique par projet.
 
-## Motion design (style « High-End SaaS / TROISCOUPS »)
+### Outils IA
 
-Catégorie **Motion design** (et IA › Studio Motion), d'après le skill `motiondesign.md` :
-- **13 modèles animés** : accroche mot par mot, phrase clé, citation, cartes UI glass avec chiffres animés,
-  progression, timeline avec curseur, chiffre clé, bénéfices cochés, réglages UI (toggles/slider), graphique,
-  téléphone 3D, outro logo + claim, bandeau. Mots clés en pills lumineuses avec `**mot**`.
-- **Charte** : dégradé #0A0F2D → #1A0B3C, accents #4D7CFF → #00D4FF, glow doux, stries de lumière, particules,
-  profondeur de champ, typographie ultra-clean, transitions scale + fade en fondu enchaîné.
-- **Studio Motion** : séquence de plans (ordre, durée, transition), propriétés, accents, fond nuit ou transparent,
-  aperçu temps réel **identique** au rendu (même moteur `ui/motion/engine.js`).
-- **Vidéo IA en un clic** : brief → storyboard au format du skill (concept, plans de 2-4 s, texte, voix off,
-  prompt anglais pour Runway/Kling/Luma/Pika, variations) → voix off (Voicebox) → durées calées sur les répliques →
-  rendu → montage. Storyboard modifiable dans le Studio avant le rendu.
-- **Rendu** : déterministe, image par image (Edge sans interface + FFmpeg), MP4 H.264 ou WebM transparent, toutes
-  résolutions (16:9, 9:16, 1:1, 4K).
-- Outils MCP : `motion_templates`, `motion_storyboard`, `motion_video`, `motion_render` ; action `motion_video` de l'assistant.
+- **Assistant IA** (Ctrl+J) : fenêtre de discussion qui réalise ou propose les actions et montre en direct chaque étape et chaque génération en cours.
+- **Recadrage intelligent** vers 9:16, 1:1 ou 4:5 en suivant le sujet.
+- **Analyse** des médias, recherche des meilleurs moments, découpe aux changements de plan, coupes calées sur le rythme.
+
+### Motion design
+
+Style « High-End SaaS » défini dans [`motiondesign.md`](motiondesign.md) : fond bleu nuit → violet, accents bleu électrique / cyan,
+cartes UI en verre flottantes, mots-clés en pastilles lumineuses, apparition mot par mot.
+
+- **13 modèles animés** : accroche, phrase clé, citation, cartes avec chiffres animés, progression, timeline, chiffre clé, liste de bénéfices, réglages, graphique, téléphone 3D, outro, bandeau.
+- **Studio Motion** : édition plan par plan, aperçu identique au rendu final.
+- **Vidéo en un clic** : storyboard écrit par l'IA (avec prompt anglais pour Runway, Kling, Luma ou Pika), voix off synchronisée, rendu, ajout au montage.
+- Sortie MP4 ou WebM transparent, en 16:9, 9:16, carré ou 4K.
+
+### Génération 3D et effets
+
+- **Blender** (détecté automatiquement) : scènes décrites en JSON, scripts `bpy`, ou scène imaginée par l'IA locale ; rendu transparent ajouté au montage.
+- **Moteur 3D intégré** (sans Blender) : formes, modèles .obj/.glb/.stl, titres 3D extrudés.
+- **Particules** (9 types) et **fonds animés** (6 types).
+
+---
 
 ## Voix off
 
-Catégorie **Voix off** (icône micro). Les voix du dossier `%APPDATA%\Motion Studio\voix` sont détectées
-automatiquement : profils de voix clonées du moteur **Voicebox** (`voicebox.db` + échantillons), voix off déjà
-générées, et voix Windows (SAPI) en secours hors ligne. Pré-écoute, voix par défaut, consigne de ton,
-narrations multi-répliques (paragraphes séparés par une ligne vide), placement sur la piste « Voix off ».
-Le moteur `voix/moteur/voicebox-server.exe` est démarré automatiquement (port 17493) et s'arrête avec le logiciel.
-Réglages : dossier des voix, URL du serveur, taille du modèle (Paramètres).
+Panneau **Voix off** : pré-écoute, voix par défaut, consigne de ton, narration en plusieurs répliques, placement sur la piste « Voix off ».
 
-## IA locale (Ollama & llama.cpp)
+Le dépôt contient **10 profils de voix** (Camille, Gabriel, Hugo, Inès, Lucas, Léo, Mason, Noah, Nora, Victor) dans [`voix/`](voix/).
+Ils sont lus par le moteur de clonage de voix **Voicebox**, qui n'est pas inclus (513 Mo, au-delà de la limite de GitHub) :
 
-Catégorie **IA locale** :
-- **Assistant** : décrivez le montage en langage naturel ; l'IA lit le projet (médias, analyses, transcriptions,
-  timeline), puis **exécute** ou **propose** les actions (plan applicable en un clic). Chaque action est annulable.
-- **Ollama** : URL, modèle (liste des modèles installés), démarrage automatique de `ollama serve`, test de connexion.
-- **llama.cpp** : URL du serveur (`llama-server … --port 8080 --jinja`), modèle, clé API, test de connexion
-  (santé, modèles, réponse réelle). Tout serveur compatible OpenAI fonctionne.
-- **Paramètres** : température, contexte, longueur de réponse, délai, sortie JSON contrainte.
-- « Décrire mes médias » : l'IA locale résume le contenu de chaque vidéo (vision si le modèle la gère).
+| Situation | Résultat |
+|---|---|
+| Motion Studio installé (`%APPDATA%\Motion Studio\voix`) | Son moteur et ses voix sont utilisés automatiquement |
+| `voicebox-server.exe` copié dans `voix\moteur\` | Voix clonées du dépôt utilisables |
+| Aucun moteur | Voix Windows hors ligne (Hortense, Zira…) |
 
-Le moteur actif (Ollama ou llama.cpp) est choisi par « Utiliser comme moteur ».
-Plus le modèle est grand, plus le montage est fiable (testé avec qwen2.5-coder:7b).
+Le moteur démarre tout seul quand une voix est demandée et s'arrête avec le logiciel.
 
-## Blender
+---
 
-Catégorie **Blender** : détection automatique de Blender installé (ou chemin manuel), moteur EEVEE / Cycles / Workbench.
-- **IA** : l'IA locale conçoit la scène à partir d'une description, Blender la rend en arrière-plan.
-- **Scène** : description JSON (texte 3D, primitives, Suzanne, modèles .obj/.glb/.fbx/.stl/.ply, matériaux PBR,
-  lumières, caméra en orbite, animations) avec modèles prêts ; cadrage automatique de la caméra.
-- **Script** : code Python `bpy` exécuté dans Blender (modélisation procédurale…).
-- **Rendus** : vidéos WebM transparentes ajoutées au montage ; « Ouvrir » ouvre la scène `.blend` dans Blender.
+## IA locale (Ollama, llama.cpp)
+
+Panneau **IA locale** :
+
+- **Ollama** : choix du modèle installé ; `ollama serve` est démarré automatiquement si besoin.
+- **llama.cpp** : URL du serveur (`llama-server -m modele.gguf --port 8080 --jinja`), modèle, clé API facultative. Tout serveur compatible OpenAI convient.
+- **Tester la connexion** : vérifie le serveur et obtient une vraie réponse du modèle.
+- **Réglages** : température, taille du contexte, longueur de réponse, délai, sortie JSON contrainte.
+
+La **réflexion** des modèles « thinking » (Qwen3…) est désactivée par défaut : sinon ils peuvent épuiser leur limite de jetons
+sans produire de réponse. Plus le modèle est grand, plus les décisions de montage sont fiables.
+
+---
+
+## Piloter le logiciel avec Claude (MCP)
+
+Claude peut piloter MontageAI en direct : chaque action apparaît dans l'interface et reste annulable (Ctrl+Z).
+L'installateur configure Claude Code automatiquement. Sinon :
+
+**Claude Code**
+
+```powershell
+claude mcp add montageai --scope user -- python "%USERPROFILE%\montageAI\mcp_server.py"
+```
+
+**Claude Desktop** (Paramètres › Développeur › Modifier la configuration) — ajoutez dans `mcpServers` :
+
+```json
+"montageai": { "command": "python", "args": ["C:\\Users\\<vous>\\montageAI\\mcp_server.py"] }
+```
+
+Puis redémarrez Claude Desktop. Le serveur rejoint l'application ouverte, ou la démarre.
+
+Exemples de demandes :
+
+- « Importe le dossier D:/Vacances et fais un montage de 45 s en 9:16 avec de la musique »
+- « Monte automatiquement cette vidéo pour TikTok »
+- « Crée une vidéo motion design qui présente mon application, avec la voix de Nora »
+- « Montre-moi l'image à 12 s »
+- « Exporte en 4K H.265 »
+
+<details>
+<summary>Les 71 outils MCP</summary>
+
+| Domaine | Outils |
+|---|---|
+| Projet | `get_project`, `get_catalog`, `new_project`, `open_project`, `save_project`, `set_project_settings`, `undo`, `redo`, `get_user_selection` |
+| Médias & analyse | `import_media`, `list_media`, `view_media`, `analyze_media`, `get_analysis`, `find_best_moments`, `transcribe`, `detect_beats` |
+| Timeline | `add_clip`, `add_text`, `add_color`, `update_clip`, `move_clip`, `trim_clip`, `split_clip`, `delete_clips`, `duplicate_clip`, `close_gaps`, `clear_timeline`, `add_track`, `update_track`, `detach_audio`, `add_marker` |
+| Effets & animation | `add_effect`, `remove_effect`, `apply_look`, `set_transition`, `set_keyframe`, `remove_keyframes`, `ken_burns` |
+| Montage IA | `autopilot`, `auto_edit`, `auto_subtitles`, `add_music`, `remove_silences`, `split_at_scenes`, `cut_to_beats`, `smart_reframe`, `enhance_voice`, `add_beat_markers`, `local_ai` |
+| Motion design | `motion_templates`, `motion_storyboard`, `motion_video`, `motion_render` |
+| 3D & effets | `generate_3d_scene`, `generate_particles`, `generate_background`, `generate_title3d`, `blender_status`, `blender_render_scene`, `blender_run_script`, `blender_open` |
+| Voix off | `list_voices`, `generate_voiceover`, `voiceover_script`, `use_voice_file` |
+| Rendu | `preview_frame`, `export_video`, `job_status` |
+| Extensibilité | `list_operations`, `run_operation` |
+
+</details>
+
+---
+
+## Dépannage
+
+| Problème | Solution |
+|---|---|
+| `irm … \| iex` affiche encore une ancienne erreur | GitHub met le script en cache environ 5 minutes après une mise à jour : patientez, puis relancez |
+| `winget` introuvable | Installez « App Installer » depuis le Microsoft Store, puis relancez la commande |
+| FFmpeg ou Python « introuvable » juste après l'installation | Ouvrez un nouveau terminal (le PATH n'est rechargé qu'au prochain démarrage), puis relancez `install.ps1` |
+| Transcription lente | Sans les bibliothèques CUDA, Whisper bascule automatiquement sur le processeur ; un modèle plus petit (Paramètres › IA) accélère |
+| L'assistant ne répond pas | Panneau **IA locale** › **Tester la connexion** ; vérifiez que le modèle est chargé |
+| Pas de voix clonées | Voir [Voix off](#voix-off) : le moteur Voicebox est requis |
+
+Journaux et données : `%USERPROFILE%\.montageai\` (réglages, cache, éléments générés, sauvegardes automatiques).
+Projets : `Documents\MontageAI Projets`.
+
+---
 
 ## Architecture
 
 ```
-main.py               point d'entrée
-mcp_server.py         serveur MCP (stdio) -> RPC local de l'application
+main.py                 point d'entrée
+mcp_server.py           serveur MCP (stdio) → API locale de l'application
+install.ps1             installation et lancement automatiques
 app/
-  window.py           fenêtre Tkinter sans bordure + TkWebView (WebView2), dialogues natifs
-  server.py           HTTP local : interface, médias (Range), SSE, JSON-RPC (jeton de session)
-  plugins.py          chargeur de plugins
-  core/
-    editor.py         SOURCE DE VÉRITÉ : toutes les opérations (@op), undo/redo, sauvegarde
-    project.py        modèle de données (pistes, clips, médias, keyframes)
-    renderer.py       traduction timeline -> graphe de filtres FFmpeg (export + snapshot)
-    effects.py        registre effets / transitions / looks / textes
-    media.py          import, proxys, vignettes, formes d'onde
-    jobs.py, events.py tâches de fond, bus d'événements temps réel
-  ai/                 analysis.py, transcribe.py, ops.py (montage auto, sous-titres, musique…)
-  generators/         scene3d.py (moteur 3D), fx.py (particules, fonds, titres 3D), encode.py
-  integrations/       voices.py (Voicebox), llm.py (Ollama, llama.cpp), blender.py + blender_scene.py, ops.py
-  ai/director.py      agent de montage IA locale (boucle actions JSON → éditeur)
-ui/                   index.html, css/app.css, js/ (app, timeline, preview, inspector, panels, dialogs)
-plugins/              plugins (exemple : chapitres automatiques + effet « flash »)
+  window.py             fenêtre sans bordure (Tkinter + WebView2)
+  server.py             serveur HTTP local : interface, médias, événements temps réel, API JSON (jeton de session)
+  core/                 editor.py (toutes les opérations, annuler/rétablir), project.py, renderer.py (timeline → FFmpeg),
+                        effects.py, media.py, jobs.py, events.py
+  ai/                   autopilot.py, director.py (agent IA locale), analysis.py, transcribe.py, features.py, ops.py
+  motion/               rendu des séquences motion design (Edge sans interface → FFmpeg)
+  generators/           music.py (compositeur), scene3d.py, fx.py
+  integrations/         voices.py (Voicebox), llm.py (Ollama, llama.cpp), blender.py
+ui/                     interface : js/, css/, motion/ (moteur d'animation partagé aperçu / rendu)
+voix/                   profils de voix off
+plugins/                extensions
 ```
 
-L'interface et Claude appellent **les mêmes opérations** (`editor.call`) : un seul modèle, aucune divergence.
+L'interface, l'assistant IA et Claude appellent **les mêmes opérations** de `app/core/editor.py` : un seul modèle de projet,
+aucune divergence possible.
 
-## Plugins
+---
 
-Déposez un `.py` dans `plugins/` ou `~/.montageai/plugins/` avec une fonction `register(api)` :
-`api.op` (nouvelle opération, automatiquement accessible à Claude via `run_operation`),
-`api.register_effect` (nouvel effet FFmpeg). Voir `plugins/exemple_chapitres.py`.
+## Étendre le logiciel
 
-## Données
+Déposez un fichier `.py` dans `plugins/` (ou `%USERPROFILE%\.montageai\plugins\`) qui définit `register(api)` :
 
-`~/.montageai/` : réglages, cache (vignettes, proxys, analyses, transcriptions), éléments générés,
-sauvegarde automatique, `session.json` (port + jeton pour MCP). Projets : `Documents/MontageAI Projets`.
+- `api.op` : nouvelle opération, aussitôt utilisable depuis Claude via `run_operation` ;
+- `api.register_effect` : nouvel effet vidéo FFmpeg.
+
+Exemple complet : [`plugins/exemple_chapitres.py`](plugins/exemple_chapitres.py).
+
+---
 
 ## Limites connues
 
-- L'aperçu temps réel est une approximation en navigateur ; l'export FFmpeg fait foi (bouton « aperçu exact »).
-  La netteté n'a pas d'aperçu ; la lueur et la température sont approchées.
-- Le moteur 3D est logiciel (pas de textures ni d'ombres portées) ; les modèles très lourds sont simplifiés.
-- La transcription télécharge le modèle Whisper au premier usage (connexion Internet requise une fois).
+- L'aperçu temps réel est une approximation ; l'export FFmpeg fait foi (bouton « aperçu exact »).
+- Le moteur 3D intégré n'a ni textures ni ombres portées ; utilisez Blender pour un rendu réaliste.
+- Le suivi du sujet au recadrage repose sur le mouvement et les détails de l'image (le détecteur de visages n'existe plus dans OpenCV 5).
+- La synthèse vocale sur processeur est lente (environ 25 s pour une courte réplique).
+- Windows uniquement.
