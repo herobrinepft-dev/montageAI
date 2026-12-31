@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MontageAI Motion — rendu</title>
+<link rel="stylesheet" href="/ui/motion/motion.css">
+<style>html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+  import { MotionEngine } from '/ui/motion/engine.js';
+  const engine = new MotionEngine(document.getElementById('root'));
+  window.__load = async (spec) => { engine.load(spec); await document.fonts.ready; return engine.duration; };
+  window.__render = (t) => { engine.renderAt(t); };
+  window.__ready = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# MontageAI Studio — dépendances Python (Python 3.11+ ; testé avec 3.13)
+tkwebview>=0.3          # WebView2 intégrée dans Tkinter (interface HTML/CSS/JS)
+mcp>=1.2                # Model Context Protocol (SDK v1 ou v2) — pilotage par Claude
+numpy>=1.26
+scipy>=1.11             # génération musicale, filtres audio
+pillow>=10
+opencv-python>=4.8      # analyse vidéo (netteté, mouvement)
+faster-whisper>=1.0     # transcription / sous-titres automatiques
+trimesh>=4              # import de modèles 3D (.obj, .glb, .stl, .ply)
+playwright>=1.40        # rendu du motion design (utilise Microsoft Edge installé)
+pyttsx3>=2.90           # voix Windows de secours (hors ligne)
+# Outils externes : FFmpeg (installé par install.ps1 via winget), Microsoft Edge WebView2 (inclus dans Windows 10/11)
+# Facultatif : Ollama ou un serveur llama.cpp (IA locale), Blender (3D), moteur de voix Voicebox (voix clonées)

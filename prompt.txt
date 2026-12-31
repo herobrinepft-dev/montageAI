@@ -1,0 +1,30 @@
+Tu es Claude Code. Installe, configure et lance le logiciel de montage vidéo MontageAI Studio sur ce PC Windows, puis vérifie qu'il fonctionne. Ne t'arrête pas pour me demander quoi que ce soit, sauf si une étape échoue deux fois.
+
+Dépôt : https://github.com/herobrinepft-dev/montageAI
+
+1. Installation complète en une commande (PowerShell) :
+     irm https://raw.githubusercontent.com/herobrinepft-dev/montageAI/main/install.ps1 | iex
+   Le script clone le dépôt dans %USERPROFILE%\montageAI, installe Git, Python 3.12, FFmpeg (winget) et les
+   dépendances Python, configure les voix off, crée un raccourci bureau, enregistre le serveur MCP « montageai »
+   dans Claude Code puis lance l'application.
+   Si le dépôt est déjà cloné : powershell -ExecutionPolicy Bypass -File install.ps1   (option -NoLaunch pour ne pas lancer)
+
+2. Si une étape échoue, lis le message du script, corrige la cause (paquet winget manquant, PATH à recharger dans un
+   nouveau terminal, dépendance pip), puis relance install.ps1 : il est rejouable sans risque.
+
+3. Vérifie le fonctionnement :
+   - l'application s'ouvre dans une fenêtre sans bordure (page d'accueil MontageAI Studio) ;
+   - le fichier %USERPROFILE%\.montageai\session.json existe et contient un port ;
+   - avec les outils MCP « montageai » (après redémarrage de Claude Code si besoin) : appelle get_project, puis
+     list_voices (10 voix : Camille, Gabriel, Hugo, Inès, Lucas, Léo, Mason, Noah, Nora, Victor).
+   Ne modifie et ne supprime aucun projet de l'utilisateur pendant ces vérifications.
+
+4. Voix off : les profils de voix sont fournis dans le dossier voix\ du dépôt. Les voix clonées nécessitent le moteur
+   Voicebox (voicebox-server.exe, trop volumineux pour Git) : il est utilisé automatiquement si Motion Studio est
+   installé (%APPDATA%\Motion Studio\voix), sinon il doit être placé dans voix\moteur\. Sans moteur, le logiciel
+   utilise les voix Windows hors ligne. Signale à l'utilisateur lequel des deux cas s'applique.
+
+5. Termine par un court compte rendu : ce qui a été installé, où, ce qui fonctionne, et ce qui reste à faire.
+
+Facultatif : IA locale (Ollama ou serveur llama.cpp, à régler dans le panneau « IA locale ») et Blender (détecté
+automatiquement) activent le montage par IA locale et la création 3D.

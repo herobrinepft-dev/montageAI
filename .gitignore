@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+*.mvproj
+# Moteur de voix et modèles : trop volumineux pour Git (513 Mo / 2,4 Go), voir README
+voix/moteur/
+voix/modeles/
+voix/donnees/generations/
+voix/donnees/cache/
+voix/donnees/backends/
+# Icône générée au premier lancement
+ui/assets/icon.png
